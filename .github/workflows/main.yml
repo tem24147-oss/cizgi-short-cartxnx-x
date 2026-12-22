@@ -1,5 +1,5 @@
 
-name: Cizgi Short - Project Check
+name: Cizgi Short - First Video Render
 
 on:
   workflow_dispatch:
@@ -8,8 +8,9 @@ permissions:
   contents: read
 
 jobs:
-  check-project:
+  render-video:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
 
     steps:
       - name: Projeyi indir
@@ -20,27 +21,79 @@ jobs:
         with:
           node-version: 20
 
-      - name: Proje dosyalarını kontrol et
+      - name: Remotion projesini hazırla
         run: |
-          echo "===== CIZGI SHORT DOSYA KONTROLU ====="
-          echo "Klasor:"
-          pwd
-          echo "Dosyalar:"
-          ls -la
-          echo "Alt klasorler:"
-          find . -maxdepth 3 -type f | sort | head -200
+          mkdir -p src/videos/bridge out
 
-      - name: Remotion kontrolü
+          cp templates/bridge/*.ts src/videos/bridge/
+          cp templates/bridge/Bridge.tsx src/videos/bridge/
+
+          cat > package.json <<'EOF'
+          {
+            "name": "cizgi-short",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "remotion": "4.0.410",
+              "@remotion/cli": "4.0.410",
+              "@remotion/three": "4.0.410",
+              "react": "18.3.1",
+              "react-dom": "18.3.1",
+              "three": "0.170.0",
+              "@react-three/fiber": "8.17.10",
+              "@react-three/postprocessing": "2.16.2",
+              "postprocessing": "6.36.3"
+            },
+            "devDependencies": {
+              "typescript": "5.7.3",
+              "@types/react": "18.3.18"
+            }
+          }
+          EOF
+
+          cat > src/Root.tsx <<'EOF'
+          import React from "react";
+          import { Composition } from "remotion";
+          import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
+
+          export const RemotionRoot: React.FC = () => {
+            return (
+              <Composition
+                id="BridgeShort"
+                component={BridgeShort}
+                durationInFrames={BRIDGE_FRAMES}
+                fps={30}
+                width={1080}
+                height={1920}
+              />
+            );
+          };
+          EOF
+
+          cat > src/index.ts <<'EOF'
+          import { registerRoot } from "remotion";
+          import { RemotionRoot } from "./Root";
+
+          registerRoot(RemotionRoot);
+          EOF
+
+      - name: Paketleri yükle
+        run: npm install --no-audit --no-fund
+
+      - name: Animasyonu MP4 olarak oluştur
         run: |
-          if [ -f package.json ]; then
-            echo "PACKAGE_JSON_FOUND"
-            cat package.json
-          else
-            echo "PACKAGE_JSON_NOT_FOUND"
-          fi
+          npx remotion render src/index.ts BridgeShort out/bridge-short.mp4 \
+            --codec=h264 \
+            --crf=28 \
+            --scale=0.5 \
+            --concurrency=2 \
+            --gl=angle
 
-          if [ -f package-lock.json ]; then
-            echo "PACKAGE_LOCK_FOUND"
-          else
-            echo "PACKAGE_LOCK_NOT_FOUND"
-          fi
+      - name: Videoyu indirilebilir yap
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cizgi-short-video
+          path: out/bridge-short.mp4
+          if-no-files-found: warn
+          retention-days: 7
