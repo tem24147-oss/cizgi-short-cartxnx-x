@@ -1,0 +1,46 @@
+
+name: Cizgi Short - Project Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-project:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Projeyi indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Proje dosyalarını kontrol et
+        run: |
+          echo "===== CIZGI SHORT DOSYA KONTROLU ====="
+          echo "Klasor:"
+          pwd
+          echo "Dosyalar:"
+          ls -la
+          echo "Alt klasorler:"
+          find . -maxdepth 3 -type f | sort | head -200
+
+      - name: Remotion kontrolü
+        run: |
+          if [ -f package.json ]; then
+            echo "PACKAGE_JSON_FOUND"
+            cat package.json
+          else
+            echo "PACKAGE_JSON_NOT_FOUND"
+          fi
+
+          if [ -f package-lock.json ]; then
+            echo "PACKAGE_LOCK_FOUND"
+          else
+            echo "PACKAGE_LOCK_NOT_FOUND"
+          fi
