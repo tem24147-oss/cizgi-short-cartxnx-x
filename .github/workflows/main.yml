@@ -80,19 +80,17 @@ jobs:
       - name: Paketleri yükle
         run: npm install --no-audit --no-fund
 
+     
       - name: Animasyonu MP4 olarak oluştur
         run: |
           npx remotion render src/index.ts BridgeShort out/bridge-short.mp4 \
             --codec=h264 \
             --crf=28 \
             --scale=0.5 \
-            --concurrency=2 \
+            --concurrency=1 \
+            --timeout=120000 \
             --gl=angle
 
-      - name: Videoyu indirilebilir yap
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
           name: cizgi-short-video
           path: out/bridge-short.mp4
           if-no-files-found: warn
